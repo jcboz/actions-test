@@ -1,0 +1,7 @@
+# flow.yaml
+
+appId: your.app.id
+---
+- launchApp
+- tapOn: "Explore, tab, 2 of 2"
+- assertVisible: "Explore"

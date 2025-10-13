@@ -1,0 +1,97 @@
+name: Maestro Pull Request
+
+on: workflow_dispatch
+
+# concurrency:
+#   group: pull-request-${{ github.ref }}-${{ github.event_name }}
+#   cancel-in-progress: true
+
+jobs:
+  build:
+    # if: github.ref_type == 'tag'
+    runs-on: macos-15
+    steps:
+      # - name: Checkout repo
+      #   uses: actions/checkout@v4
+      #   with:
+      #     ref: ${{ github.head_ref }}
+      #     persist-credentials: false # otherwise, the token used is the GITHUB_TOKEN, instead of your personal access token.
+      #     fetch-depth: 0 # otherwise, there would be errors pushing refs to the destination repository.
+      #     token: ${{ secrets.CI_GITHUB_TOKEN }}
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        id: pod-cache
+        with:
+          path: Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: ${{ runner.os }}-pods-
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Set up npm/yarn
+        env:
+          GITHUB_TOKEN: ${{ secrets.CI_GITHUB_TOKEN }}
+        run: |
+          # setup github packages & npm registry in .npmrc file
+          cat > ~/.npmrc <<- EOM
+          //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+          registry=http://registry.npmjs.org/
+          @express-labs:registry=https://npm.pkg.github.com
+          EOM
+
+          npm install -g yarn
+          yarn install --frozen-lockfile
+
+      - name: Set up Homebrew
+        run: |
+          /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+          brew update
+          brew install graphicsmagick librsvg xcodes maestro
+
+      - name: Environment details
+        run: "echo -n \"- bundler: $(bundler --version)\n- gem:     $(gem --version)\n- node:    $(node --version)\n- npm:     $(npm --version)\n- ruby:    $(ruby --version)\n- xcodes:  $(xcodes version)\n- yarn:    $(yarn --version)\n\""
+
+      # - name: Set up Private GitHub packages registry
+      #   env:
+      #     ORIGIN: https://mr-mobot:${{ secrets.CI_GITHUB_TOKEN }}@github.com
+      #   run: |
+      #     git config --global credential.helper store
+      #     echo "$ORIGIN" > ~/.git-credentials
+
+      # - name: Set up GitHub User
+      #   env:
+      #     ORIGIN: https://mr-mobot:${{ secrets.CI_GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+      #   run: |
+      #     git config --global alias.push "git push --follow-tags --force-with-lease"
+      #     git config --global user.email "mobile-engineering@express.com"
+      #     git config --global user.name "mr-mobot"
+      #     git remote set-url origin "$ORIGIN"
+
+      - name: Build the app for simulator
+        run: |
+          xcodebuild -workspace actionstest.xcworkspace -scheme actionstest -destination 'platform=iOS Simulator,arch=x86_64,name=iPhone 16 Pro' -configuration release build
+
+      - name: Find the built app
+        id: find_app
+        run: |
+          APP_PATH=$(find build/Products/Debug-iphonesimulator -name "*.app" -print -quit)
+          echo "app_path=$APP_PATH" >> $GITHUB_OUTPUT
+
+      - name: Install and launch the app on simulator
+        run: |
+          xcrun simctl boot 'iPhone 16 Pro' # Boot the desired simulator if not already booted
+          xcrun simctl install booted ${{ steps.find_app.outputs.app_path }}
+
+      - name: Run Maestro test suite
+        run: |
+          maestro test .maestro

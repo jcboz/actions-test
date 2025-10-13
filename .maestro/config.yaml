@@ -1,0 +1,12 @@
+flows:
+  - "*"
+  - flow/*
+includeTags:
+excludeTags:
+executionOrder:
+    continueOnFailure: true
+    # flowsOrder:
+
+# Cloud only config options
+baselineBranch:
+notifications:

@@ -1,6 +1,6 @@
 # flow.yaml
 
-appId: your.app.id
+appId: com.anonymous.actions-test
 ---
 - launchApp
 - tapOn: "Explore, tab, 2 of 2"

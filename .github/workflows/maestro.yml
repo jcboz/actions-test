@@ -56,7 +56,9 @@ jobs:
         run: |
           /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
           brew update
-          brew install graphicsmagick librsvg xcodes maestro
+          brew install graphicsmagick librsvg xcodes
+          brew tap mobile-dev-inc/tap
+          brew install maestro
 
       - name: Environment details
         run: "echo -n \"- bundler: $(bundler --version)\n- gem:     $(gem --version)\n- node:    $(node --version)\n- npm:     $(npm --version)\n- ruby:    $(ruby --version)\n- xcodes:  $(xcodes version)\n- yarn:    $(yarn --version)\n\""

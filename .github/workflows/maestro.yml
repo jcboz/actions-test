@@ -93,8 +93,8 @@ jobs:
 
       - name: Install and launch the app on simulator
         run: |
-          xcrun simctl boot 'iPhone 16 Pro' # Boot the desired simulator if not already booted
-          xcrun simctl install booted ${{ steps.find_app.outputs.app_path }}
+          # xcrun simctl boot 'iPhone 16 Pro' # Boot the desired simulator if not already booted
+          # xcrun simctl install booted ${{ steps.find_app.outputs.app_path }}
 
       - name: Run Maestro test suite
         run: |

@@ -81,9 +81,9 @@ jobs:
 
       - name: Build the app for simulator
         run: |
-          # npx expo run:ios --configuration Release
-          cd ios
-          xcodebuild -workspace actionstest.xcworkspace -scheme actionstest -destination 'platform=iOS Simulator,arch=x86_64,name=iPhone 16 Pro' -configuration release build
+          npx expo run:ios --configuration Release --no-launch-app --clean
+          # cd ios
+          # xcodebuild -workspace actionstest.xcworkspace -scheme actionstest -destination 'platform=iOS Simulator,arch=x86_64,name=iPhone 16 Pro' -configuration release build
 
       - name: Find the built app
         id: find_app

@@ -81,8 +81,9 @@ jobs:
 
       - name: Build the app for simulator
         run: |
-          npx expo run:ios --configuration Release
-          # xcodebuild -workspace actionstest.xcworkspace -scheme actionstest -destination 'platform=iOS Simulator,arch=x86_64,name=iPhone 16 Pro' -configuration release build
+          # npx expo run:ios --configuration Release
+          cd ios
+          xcodebuild -workspace actionstest.xcworkspace -scheme actionstest -destination 'platform=iOS Simulator,arch=x86_64,name=iPhone 16 Pro' -configuration release build
 
       - name: Find the built app
         id: find_app
@@ -90,10 +91,10 @@ jobs:
           APP_PATH=$(find build/Products/Debug-iphonesimulator -name "*.app" -print -quit)
           echo "app_path=$APP_PATH" >> $GITHUB_OUTPUT
 
-      # - name: Install and launch the app on simulator
-      #   run: |
-      #     xcrun simctl boot 'iPhone 16 Pro' # Boot the desired simulator if not already booted
-      #     xcrun simctl install booted ${{ steps.find_app.outputs.app_path }}
+      - name: Install and launch the app on simulator
+        run: |
+          xcrun simctl boot 'iPhone 16 Pro' # Boot the desired simulator if not already booted
+          xcrun simctl install booted ${{ steps.find_app.outputs.app_path }}
 
       - name: Run Maestro test suite
         run: |
